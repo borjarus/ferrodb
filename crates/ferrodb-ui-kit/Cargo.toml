@@ -4,6 +4,7 @@ description = "Facade over GPUI Kit: the only crate that names GPUI Kit types di
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 
 [dependencies]
 gpui-kit = { workspace = true, features = ["tree-sitter-sql", "tree-sitter-javascript"] }

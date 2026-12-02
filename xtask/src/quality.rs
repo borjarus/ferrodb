@@ -94,17 +94,34 @@ pub fn fuzz(rest: &[String]) -> Result<(), String> {
             targets.join(", ")
         ));
     };
+    // cargo-fuzz builds for the triple it was itself built for unless told
+    // otherwise; the prebuilt Linux binaries (taiki-e/install-action) are
+    // musl, and AddressSanitizer refuses a static libc. Build for the host.
+    let host = nightly_host()?;
     for t in selected {
         let work = root().join("target/fuzz-corpus").join(&t);
         std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
         run(Command::new("cargo")
-            .args(["+nightly", "fuzz", "run", &t])
+            .args(["+nightly", "fuzz", "run", "--target", &host, &t])
             .arg(&work)
             .arg(root().join("fuzz/corpus").join(&t))
             .args(["--", &format!("-max_total_time={secs}"), "-timeout=10"])
             .current_dir(root().join("fuzz")))?;
     }
     Ok(())
+}
+
+/// The host triple of the nightly toolchain (`rustc -vV`).
+fn nightly_host() -> Result<String, String> {
+    let out = Command::new("rustc")
+        .args(["+nightly", "-vV"])
+        .output()
+        .map_err(|e| format!("rustc +nightly -vV: {e}"))?;
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .find_map(|l| l.strip_prefix("host: "))
+        .map(|h| h.trim().to_owned())
+        .ok_or_else(|| "rustc +nightly -vV printed no host".to_owned())
 }
 
 pub fn fuzz_smoke(rest: &[String]) -> Result<(), String> {

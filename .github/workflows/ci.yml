@@ -52,6 +52,15 @@ jobs:
       - name: Linux GUI dependencies
         if: runner.os == 'Linux'
         run: ./xtask/linux-deps.sh
+      # The Windows runner ran out of memory building the workspace (GPUI
+      # with optimized dependencies): fewer parallel rustc and line tables
+      # instead of full debug info.
+      - name: Windows build limits
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "CARGO_BUILD_JOBS=2" >> "$GITHUB_ENV"
+          echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:

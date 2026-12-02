@@ -314,6 +314,7 @@ final class Session {
             }
             boolean isResult = st.execute(sql);
             warnings(call, st.getWarnings());
+            boolean single = singleResult(st);
             for (;;) {
                 call.checkCancelled();
                 if (isResult) {
@@ -331,6 +332,9 @@ final class Session {
                         break;
                     }
                     affected = (affected < 0 ? 0 : affected) + n;
+                }
+                if (single) {
+                    break;
                 }
                 try {
                     isResult = st.getMoreResults();
@@ -355,6 +359,17 @@ final class Session {
         r.put("results", results);
         r.put("truncated", truncated);
         return r;
+    }
+
+    /**
+     * Drivers that run one statement per call and never end the
+     * {@code getMoreResults()} / {@code getUpdateCount()} sequence: Hive's
+     * {@code HiveStatement} returns {@code false} and the same non-negative
+     * count forever, so the loop above would spin (one Thrift round trip per
+     * turn) until the call times out.
+     */
+    private static boolean singleResult(Statement st) {
+        return st.getClass().getName().startsWith("org.apache.hive.jdbc.");
     }
 
     private void warnings(Call call, SQLWarning w) {

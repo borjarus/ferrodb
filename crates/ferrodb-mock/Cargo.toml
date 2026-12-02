@@ -4,6 +4,7 @@ description = "MockBackend: implementation of ferrodb-api with database profiles
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 
 [dependencies]
 ferrodb-api.workspace = true

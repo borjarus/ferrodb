@@ -1,7 +1,37 @@
 [default.extend-words]
 # Polish words in translations / docs
 nie = "nie"
+# Product, SQL and command names
+vertica = "vertica"
+iif = "iif"
+exat = "exat"
+smove = "smove"
+optin = "optin"
+sugget = "sugget"
+nin = "nin"
+zink = "zink"
+# JDBC metadata columns (TABLE_SCHEM, PKTABLE_SCHEM)
+schem = "schem"
+# Type-name prefixes (FLOA / DOUB) and the management port (mport)
+doub = "doub"
+mport = "mport"
+# Word parts of identifiers: ANDed, INSERTs
+ded = "ded"
+inser = "inser"
+# Deliberately misspelled inputs of completion / error tests
+selec = "selec"
+fnd = "fnd"
+hge = "hge"
 
 [files]
-# Fuzz seed inputs are deliberately malformed text.
-extend-exclude = ["fuzz/corpus/", "*.proptest-regressions"]
+# Fuzz seed inputs are deliberately malformed text; third_party is vendored
+# code; the Polish translation and the Polish working notes are not English.
+extend-exclude = [
+  "fuzz/corpus/",
+  "*.proptest-regressions",
+  "third_party/",
+  "assets/i18n/pl/",
+  "docs/manual-testing.md",
+  "docs/phase-10-next-steps.md",
+  "docs/running-tests.md",
+]

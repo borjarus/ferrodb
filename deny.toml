@@ -4,6 +4,23 @@ all-features = false
 [advisories]
 version = 2
 yanked = "warn"
+# No fixed version reachable without a dependency upgrade; each entry is a
+# follow-up (docs/phase-10-next-steps.md), not a permanent exception.
+ignore = [
+  # rsa (russh / ssh-key): Marvin attack, no fixed release exists. Only RSA
+  # private keys of SSH tunnels on the user's own machine.
+  { id = "RUSTSEC-2023-0071", reason = "no fixed rsa release; local SSH keys only" },
+  # rustls 0.21 / rustls-webpki 0.101 come only from tiberius 0.12 (SQL
+  # Server); tiberius 0.13 moves to current rustls.
+  { id = "RUSTSEC-2026-0098", reason = "tiberius 0.12 pins rustls-webpki 0.101; upgrade tiberius" },
+  { id = "RUSTSEC-2026-0099", reason = "tiberius 0.12 pins rustls-webpki 0.101; upgrade tiberius" },
+  { id = "RUSTSEC-2026-0104", reason = "tiberius 0.12 pins rustls-webpki 0.101; upgrade tiberius" },
+  { id = "RUSTSEC-2026-0382", reason = "tiberius 0.12 pins rustls-webpki 0.101; upgrade tiberius" },
+  { id = "RUSTSEC-2026-0346", reason = "tiberius 0.12 pins rustls 0.21; upgrade tiberius" },
+  { id = "RUSTSEC-2026-0349", reason = "tiberius 0.12 pins rustls 0.21; upgrade tiberius" },
+  # chrono: unmaintained notice, no replacement in the Arrow / driver stack.
+  { id = "RUSTSEC-2026-0543", reason = "unmaintained notice; used by arrow and the drivers" },
+]
 
 [licenses]
 version = 2
@@ -27,6 +44,10 @@ allow = [
   "CDLA-Permissive-2.0",
   "bzip2-1.0.6",
 ]
+
+# xtask and the spikes are internal (publish = false) and carry no license.
+[licenses.private]
+ignore = true
 
 [bans]
 multiple-versions = "allow"

@@ -1069,8 +1069,8 @@ pub mod profiles {
         }
     }
 
-    /// Exasol through the JDBC bridge: `INTEGER` is `DECIMAL(18,0)`.
-    /// Not yet run against a server.
+    /// Exasol through the JDBC bridge: `INTEGER` is `DECIMAL(18,0)`, which
+    /// the Exasol driver reports as `BIGINT` (`Int64`).
     pub fn exasol() -> Profile {
         Profile {
             series: |n| {
@@ -1089,7 +1089,7 @@ pub mod profiles {
             },
             types_row: "(42, 12.5, 'zażółć', true, '2026-11-09', '2026-11-09 10:11:12')",
             types: [
-                DataType::Decimal128(18, 0),
+                DataType::Int64,
                 DataType::Decimal128(10, 2),
                 DataType::Utf8,
                 DataType::Boolean,

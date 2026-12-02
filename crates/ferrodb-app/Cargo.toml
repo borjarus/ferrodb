@@ -4,6 +4,7 @@ description = "FerroDb — database IDE for SQL and NoSQL"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 default-run = "ferrodb"
 
 [[bin]]

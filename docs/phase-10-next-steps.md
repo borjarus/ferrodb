@@ -153,6 +153,7 @@ Szczegóły są w [`docs/phase-10/release.md`](phase-10/release.md). Na macOS sp
 | Serwer raportów awarii | własny endpoint albo brak (wtedy tylko Copy Report) |
 | Certyfikaty | zakup certyfikatu Authenticode (EV/OV), konto Apple Developer |
 | Braki opisane w dokumentacji | SSL w ścieżce JDBC, Kerberos (Oracle, Vertica, Hive), pola hasła SSH, passphrase i `ssl.ca` w dialogu, Snowflake OAuth — naprawić w 1.0 czy zostawić na 1.x |
+| Wyjątki `ignore` w `deny.toml` | `tiberius` 0.12 → 0.13 (usuwa rustls 0.21 / rustls-webpki 0.101 i 6 advisories); `rsa` (Marvin, russh) i `chrono` (unmaintained) czekają na wydania upstream |
 
 ## 8. Zakończenie fazy
 

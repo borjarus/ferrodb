@@ -472,6 +472,7 @@ pub const CONTAINERS: &[Container] = &[
         versions: &["16.0"],
         ports: &["55001:5000"],
         memory: Some("2g"),
+        ready: Ready::Exec(&["bash", "-c", SYBASE_INIT]),
         ready_secs: 300,
         vars: &[(
             "FERRODB_TCK_SYBASE",
@@ -482,6 +483,40 @@ pub const CONTAINERS: &[Container] = &[
         ..BASE
     },
 ];
+
+/// Readiness check of the Sybase container that also creates `testdb`.
+/// The image's own entrypoint does that after fixed sleeps and gives up when
+/// ASE is still starting, which it is on a CI runner: the database never
+/// appears. This runs until ASE answers and `testdb` exists; every step is
+/// idempotent (isql goes on after an "already exists" error), the database
+/// options are those of the image's script.
+const SYBASE_INIT: &str = r#"source /opt/sybase/SYBASE.sh >/dev/null 2>&1
+/opt/sybase/OCS-16_0/bin/isql -Usa -PmyPassword -SMYSYBASE <<'EOSQL' 2>&1 | grep -q TCK_READY
+use master
+go
+disk init name = 'tck_data', physname = '/opt/sybase/data/tck_data.dat', size = '512M'
+go
+disk init name = 'tck_log', physname = '/opt/sybase/data/tck_log.dat', size = '256M'
+go
+create database testdb on tck_data = '512M' log on tck_log = '256M'
+go
+exec sp_dboption testdb, 'abort tran on log full', true
+go
+exec sp_dboption testdb, 'allow nulls by default', true
+go
+exec sp_dboption testdb, 'ddl in tran', true
+go
+exec sp_dboption testdb, 'trunc log on chkpt', true
+go
+exec sp_dboption testdb, 'select into', true
+go
+use testdb
+go
+checkpoint
+go
+select 'TCK_' + 'READY' where db_id('testdb') is not null
+go
+EOSQL"#;
 
 /// Pseudo-target of `tck --only` without a container: SQLite and the JDBC
 /// databases embedded in the bridge (H2, Derby, HyperSQL).
