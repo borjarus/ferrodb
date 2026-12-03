@@ -66,8 +66,6 @@ pub struct Container {
     pub ports: &'static [&'static str],
     pub env: &'static [&'static str],
     pub args: &'static [&'static str],
-    /// Extra `docker run` options (before the image).
-    pub run_opts: &'static [&'static str],
     /// `docker run -m`.
     pub memory: Option<&'static str>,
     pub privileged: bool,
@@ -92,7 +90,6 @@ const BASE: Container = Container {
     ports: &[],
     env: &[],
     args: &[],
-    run_opts: &[],
     memory: None,
     privileged: false,
     ready: Ready::Tcp,
@@ -474,11 +471,6 @@ pub const CONTAINERS: &[Container] = &[
         image: "datagrip/sybase:16.0",
         versions: &["16.0"],
         ports: &["55001:5000"],
-        // The CentOS 7 era client and server fail with the near-unlimited
-        // open-file limit of current Docker (ASE listens, every connect
-        // fails with "Net-Lib protocol driver call to connect two
-        // endpoints failed").
-        run_opts: &["--ulimit", "nofile=65536:65536"],
         memory: Some("2g"),
         ready: Ready::Exec(&["bash", "-c", SYBASE_INIT]),
         ready_secs: 300,
@@ -783,7 +775,6 @@ pub fn up(sel: &Selection) -> Result<(), String> {
         if c.privileged {
             cmd.arg("--privileged");
         }
-        cmd.args(c.run_opts);
         cmd.arg(sel.image(c));
         cmd.args(c.args);
         crate::run(&mut cmd)?;

@@ -72,6 +72,13 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    # The unofficial Sybase ASE 16.0 image (2015 binaries) does not accept
+    # connections on current runners: ASE listens on 0.0.0.0:5000 but every
+    # isql connect, even inside the container, fails ("Net-Lib protocol
+    # driver call to connect two endpoints failed"); not memory, not the
+    # open-file limit. Reported, not failing the run; release sign-off is on
+    # the dedicated environment (job dedicated).
+    continue-on-error: ${{ matrix.key == 'sybase' }}
     strategy:
       fail-fast: false
       max-parallel: 10
