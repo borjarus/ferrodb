@@ -131,6 +131,7 @@ jobs:
           cache: maven
       - name: JDBC host
         # Maven Central answers 429 when the matrix jobs download at once.
+        shell: bash
         run: |
           for i in 1 2 3 4; do
             mvn -B -q -f java/jdbc-host package -DskipTests && exit 0
