@@ -122,6 +122,8 @@ jobs:
             docker exec ferrodb-tck-sybase sh -c 'ps -ef; cat /proc/net/tcp /proc/net/tcp6; cat /opt/sybase/interfaces; hostname; cat /etc/hosts' || true
             echo "--- isql select 1"
             docker exec ferrodb-tck-sybase bash -c 'source /opt/sybase/SYBASE.sh >/dev/null 2>&1; printf "select 1\ngo\n" | /opt/sybase/OCS-16_0/bin/isql -Usa -PmyPassword -SMYSYBASE' || true
+            echo "--- open-file limit, isql with ulimit -n 1024"
+            docker exec ferrodb-tck-sybase bash -c 'ulimit -n; ulimit -n 1024; source /opt/sybase/SYBASE.sh >/dev/null 2>&1; printf "select 1\ngo\n" | /opt/sybase/OCS-16_0/bin/isql -Usa -PmyPassword -SMYSYBASE' || true
             echo "--- isql via 127.0.0.1:5000 / host port"
             docker exec ferrodb-tck-sybase bash -c 'source /opt/sybase/SYBASE.sh >/dev/null 2>&1; printf "select 1\ngo\n" | /opt/sybase/OCS-16_0/bin/isql -Usa -PmyPassword -S127.0.0.1:5000' || true
             (exec 3<>/dev/tcp/127.0.0.1/55001 && echo "host port 55001 open") || echo "host port 55001 closed"
