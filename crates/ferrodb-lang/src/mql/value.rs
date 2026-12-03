@@ -277,7 +277,7 @@ fn parse_date(s: &str) -> Option<DateTime> {
     let s = s.trim();
     let with_time = if s.len() == 10 {
         format!("{s}T00:00:00Z")
-    } else if !s.ends_with('Z') && !s[10..].contains(['+', '-']) {
+    } else if !s.ends_with('Z') && !s.get(10..).is_some_and(|tail| tail.contains(['+', '-'])) {
         format!("{s}Z")
     } else {
         s.to_owned()
@@ -670,5 +670,16 @@ mod tests {
         let (toks, _) = lex("{a 1}");
         let e = parse_value(&mut Tokens::new(&toks, 5)).unwrap_err();
         assert_eq!(e.message, "expected `:`");
+    }
+
+    #[test]
+    fn malformed_dates_are_errors_not_panics() {
+        // Found by the `mql_value` fuzz target: a multi-byte char across
+        // byte 10, and strings shorter than a date.
+        assert_eq!(parse_date("1012-0-01\u{fffd}T"), None);
+        assert_eq!(parse_date("2024"), None);
+        assert_eq!(parse_date(""), None);
+        assert!(parse_date("2024-01-02T03:04:05").is_some());
+        assert!(parse_date("2024-01-02").is_some());
     }
 }

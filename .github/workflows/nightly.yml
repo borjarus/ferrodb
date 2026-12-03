@@ -112,7 +112,14 @@ jobs:
         run: cargo test -p ferrodb-drivers --locked -- --test-threads=1
       - name: Container log
         if: failure()
-        run: docker logs --tail 300 ferrodb-tck-${{ matrix.key }} || true
+        run: |
+          docker logs --tail 300 ferrodb-tck-${{ matrix.key }} || true
+          if [ "${{ matrix.key }}" = sybase ]; then
+            echo "--- ASE errorlog"
+            docker exec ferrodb-tck-sybase tail -n 200 /opt/sybase/ASE-16_0/install/MYSYBASE.log || true
+            docker inspect --format 'OOMKilled={{.State.OOMKilled}}' ferrodb-tck-sybase || true
+            sudo dmesg 2>/dev/null | grep -i -E 'oom|killed process' | tail -n 20 || true
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
