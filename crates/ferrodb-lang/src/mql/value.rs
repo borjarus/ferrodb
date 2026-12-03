@@ -555,9 +555,10 @@ fn scalar(v: &Bson) -> String {
         Bson::Int64(i) => format!("NumberLong(\"{i}\")"),
         Bson::Decimal128(d) => format!("NumberDecimal(\"{d}\")"),
         Bson::ObjectId(o) => format!("ObjectId(\"{}\")", o.to_hex()),
+        // Outside years 0..=9999 the RFC 3339 form is clamped: milliseconds.
         Bson::DateTime(d) => match d.try_to_rfc3339_string() {
-            Ok(s) => format!("ISODate(\"{s}\")"),
-            Err(_) => format!("new Date({})", d.timestamp_millis()),
+            Ok(s) if parse_date(&s) == Some(*d) => format!("ISODate(\"{s}\")"),
+            _ => format!("new Date({})", d.timestamp_millis()),
         },
         Bson::Timestamp(t) => format!("Timestamp({{ t: {}, i: {} }})", t.time, t.increment),
         Bson::RegularExpression(r) => {
@@ -686,6 +687,11 @@ mod tests {
         assert_eq!(parse_date(""), None);
         assert!(parse_date("2024-01-02T03:04:05").is_some());
         assert!(parse_date("2024-01-02").is_some());
+        // Past year 9999 the printer must not clamp.
+        for ms in [6148914691236517, -62135596800001, 0] {
+            let v = Bson::DateTime(DateTime::from_millis(ms));
+            assert_eq!(parse(&print_inline(&v)), v, "{ms}");
+        }
     }
 
     #[test]
