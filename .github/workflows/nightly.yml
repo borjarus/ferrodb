@@ -350,7 +350,13 @@ jobs:
         run: cargo nextest run --workspace --locked --no-fail-fast
       - name: Doc tests
         run: cargo test --workspace --doc --locked
+      # Bundled DuckDB is a large C++ build: unbounded, it took all memory
+      # of the Linux runner ("lost communication with the server").
       - name: DuckDB
+        env:
+          CARGO_BUILD_JOBS: "2"
+          NUM_JOBS: "2"
+          CARGO_PROFILE_DEV_DEBUG: line-tables-only
         run: cargo test -p ferrodb-drivers --features duckdb --lib --locked duckdb
       - uses: actions/upload-artifact@v4
         if: always()
