@@ -139,7 +139,7 @@ sqlparser = "0.63.0"
 # export / import (phase 6)
 csv = "1.4.0"
 rust_xlsxwriter = { version = "0.102.0", features = ["constant_memory"] }
-calamine = "0.38.0"
+calamine = "0.39.0"
 # Pure-Rust codecs only (no C toolchain): snappy.
 parquet = { version = "60.1.0", default-features = false, features = ["arrow", "snap"] }
 
