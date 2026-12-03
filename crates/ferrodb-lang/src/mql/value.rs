@@ -562,14 +562,19 @@ fn scalar(v: &Bson) -> String {
         Bson::Timestamp(t) => format!("Timestamp({{ t: {}, i: {} }})", t.time, t.increment),
         Bson::RegularExpression(r) => {
             let p = r.pattern.to_string();
-            if p.contains('\n') {
-                format!("RegExp({}, {})", quote(&p), quote(r.options.as_str()))
-            } else {
-                format!(
-                    "/{}/{}",
-                    p.replace('/', "\\/").replace("\\\\/", "\\/"),
-                    r.options.as_str()
-                )
+            let flags = r.options.as_str();
+            let literal = format!("/{}/{flags}", p.replace('/', "\\/").replace("\\\\/", "\\/"));
+            // The literal form only where it lexes back to the same pattern
+            // (`\/` in a pattern has no exact literal spelling).
+            let (toks, errs) = super::lexer::lex(&literal);
+            match toks.as_slice() {
+                [
+                    Token {
+                        tok: Tok::Regex(lp, lf),
+                        ..
+                    },
+                ] if errs.is_empty() && *lp == p && lf == flags => literal,
+                _ => format!("RegExp({}, {})", quote(&p), quote(flags)),
             }
         }
         Bson::Binary(b) if b.subtype == BinarySubtype::Uuid && b.bytes.len() == 16 => {
@@ -681,5 +686,15 @@ mod tests {
         assert_eq!(parse_date(""), None);
         assert!(parse_date("2024-01-02T03:04:05").is_some());
         assert!(parse_date("2024-01-02").is_some());
+    }
+
+    #[test]
+    fn regex_print_round_trips() {
+        // Found by the `mql_value` fuzz target: `\/` in a pattern.
+        for pat in ["a/b", r"a\/b", r"/\//", "[/]x", "x\ny", r"a\\/b"] {
+            let v = regex(pat, "i", 0..0).unwrap();
+            let printed = print_inline(&v);
+            assert!(parse(&printed) == v, "{pat:?} -> {printed}");
+        }
     }
 }

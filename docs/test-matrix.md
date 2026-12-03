@@ -58,7 +58,7 @@ Containers (`cargo xtask db-up --only <key>` or `--group <group>`):
 | `db2` | jdbc | `icr.io/db2_community/db2:latest` | 55000 | 4g | log: `Setup has completed` (≤ 1200 s) | Community Edition, privileged |
 | `exasol` | jdbc | `exasol/docker-db:2025.1.17` | 58563 | 4g | log: `All stages finished` (≤ 900 s) | privileged |
 | `hive` | jdbc | `apache/hive:4.2.1` | 56100 | 2g | TCP port open (≤ 300 s) | HiveServer2, embedded metastore |
-| `sybase` | jdbc | `datagrip/sybase:16.0` | 55001 | — | `bash` (≤ 300 s) | unofficial image (JetBrains DataGrip tests) |
+| `sybase` | jdbc | `datagrip/sybase:16.0` | 55001 | 2g | `bash` (≤ 300 s) | unofficial image (JetBrains DataGrip tests) |
 
 Local commands:
 

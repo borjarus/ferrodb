@@ -319,6 +319,11 @@ fn same(a: &bson::Bson, b: &bson::Bson) -> bool {
     use bson::Bson as B;
     match (a, b) {
         (B::Double(x), B::Double(y)) => x == y || (x.is_nan() && y.is_nan()),
+        // Any Decimal128 NaN (quiet or signaling, any sign or payload) prints
+        // as `NaN`.
+        (B::Decimal128(x), B::Decimal128(y)) => {
+            x == y || (x.bytes()[15] & 0x7c == 0x7c && y.bytes()[15] & 0x7c == 0x7c)
+        }
         (B::Array(x), B::Array(y)) => {
             x.len() == y.len() && x.iter().zip(y).all(|(a, b)| same(a, b))
         }

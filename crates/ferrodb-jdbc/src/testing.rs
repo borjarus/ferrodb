@@ -23,7 +23,16 @@ pub fn drivers_dir() -> PathBuf {
 pub fn bridge(ids: &[&str]) -> Result<Arc<Bridge>, String> {
     let jar =
         find_host_jar().ok_or("ferrodb-jdbc-host.jar not built (mvn -f java/jdbc-host package)")?;
-    let manager = Arc::new(DriverManager::new(drivers_dir(), Catalog::builtin()));
+    // Test processes (nextest) share the directory: one at a time, and the
+    // manager reads `state.json` under the lock. Otherwise two downloads of
+    // different drivers each write their own copy of the state and one
+    // driver goes missing (`DriverMissing` in a later `open_session`).
+    let dir = drivers_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let lock = std::fs::File::create(dir.join(".test.lock"))
+        .and_then(|f| f.lock().map(|()| f))
+        .map_err(|e| format!("{}: lock: {e}", dir.display()))?;
+    let manager = Arc::new(DriverManager::new(dir, Catalog::builtin()));
     if manager.java().is_none() {
         return Err("no Java runtime >= 17".into());
     }
@@ -40,5 +49,6 @@ pub fn bridge(ids: &[&str]) -> Result<Arc<Bridge>, String> {
                 .map_err(|e| format!("{id}: {e}"))?;
         }
     }
+    drop(lock);
     Ok(Bridge::new(manager, Some(jar)))
 }

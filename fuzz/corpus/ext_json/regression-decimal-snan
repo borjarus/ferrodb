@@ -1,0 +1,1 @@
+{"bin":{"$oid":"64b7f0cKa1b2c3d4e5f60718"},"n":{"$numberLong":"9223372036854775807"},"i":{"ߑumberInt":"-5"},"d":{"$numberDouble":"-Infinity"},"dec":{"$numberDecimal":"snan"},"when":{"$date":{"$numberLong":"-62135596800000"}},"bin":{"$binary":{"base64":"AQID","subType":"04"}},"re":{"$regularExprem":"s"}}

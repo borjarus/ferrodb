@@ -175,6 +175,11 @@ pub fn import(file: Vec<u8>, format: DataFormat, opts: &FormatOptions) {
 fn same(a: &Bson, b: &Bson) -> bool {
     match (a, b) {
         (Bson::Double(x), Bson::Double(y)) => x == y || (x.is_nan() && y.is_nan()),
+        // Any Decimal128 NaN (quiet or signaling, any sign or payload) is
+        // `"NaN"` in Extended JSON.
+        (Bson::Decimal128(x), Bson::Decimal128(y)) => {
+            x == y || (x.bytes()[15] & 0x7c == 0x7c && y.bytes()[15] & 0x7c == 0x7c)
+        }
         (Bson::Array(x), Bson::Array(y)) => {
             x.len() == y.len() && x.iter().zip(y).all(|(a, b)| same(a, b))
         }

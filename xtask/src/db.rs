@@ -471,10 +471,7 @@ pub const CONTAINERS: &[Container] = &[
         image: "datagrip/sybase:16.0",
         versions: &["16.0"],
         ports: &["55001:5000"],
-        // No memory limit: ASE's shared memory is charged to the container's
-        // cgroup and a 2 GB cap kills `dataserver` (a child of the entrypoint,
-        // so the container keeps running and ASE never listens).
-        memory: None,
+        memory: Some("2g"),
         ready: Ready::Exec(&["bash", "-c", SYBASE_INIT]),
         ready_secs: 300,
         vars: &[(
