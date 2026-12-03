@@ -333,6 +333,16 @@ jobs:
       - name: Linux GUI dependencies
         if: runner.os == 'Linux'
         run: ./xtask/linux-deps.sh
+      # Line tables only and disk room (the CI test job ran out of disk on
+      # Linux with full debug info).
+      - name: Debug info and disk space
+        shell: bash
+        run: |
+          echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+            df -h /
+          fi
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: os
