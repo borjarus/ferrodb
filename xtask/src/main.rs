@@ -181,14 +181,14 @@ fn package() -> Result<(), String> {
         // The installed executable, then the installer.
         let exe = root().join("target").join("release").join("ferrodb.exe");
         release::sign_windows(std::slice::from_ref(&exe))?;
-        packager(None)?;
+        packager(Some("nsis"))?;
         release::sign_windows(&release::files_with(&out, &["-setup.exe", ".msi"]))
     } else if cfg!(target_os = "macos") {
         let Ok(identity) = env::var("FERRODB_MACOS_SIGN_IDENTITY") else {
             eprintln!(
                 "xtask: warning: macOS signing skipped (FERRODB_MACOS_SIGN_IDENTITY not set)"
             );
-            return packager(None);
+            return packager(Some("app,dmg"));
         };
         // Sign the bundle, then build, sign, notarize and staple the disk image.
         packager(Some("app"))?;
@@ -216,7 +216,9 @@ fn package() -> Result<(), String> {
         release::codesign_macos(&identity, &dmg)?;
         release::notarize_macos(&dmg)
     } else {
-        packager(None)?;
+        // Only this platform's formats: with none given cargo-packager also
+        // tries NSIS, which needs ferrodb.exe.
+        packager(Some("deb,appimage"))?;
         release::gpg_sign(&release::files_with(&out, &[".appimage", ".deb"]))
     }
 }
