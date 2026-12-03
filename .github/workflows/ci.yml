@@ -130,7 +130,13 @@ jobs:
           java-version: "21"
           cache: maven
       - name: JDBC host
-        run: mvn -B -q -f java/jdbc-host package -DskipTests
+        # Maven Central answers 429 when the matrix jobs download at once.
+        run: |
+          for i in 1 2 3 4; do
+            mvn -B -q -f java/jdbc-host package -DskipTests && exit 0
+            echo "mvn failed (attempt $i), retrying"; sleep $((i * 30))
+          done
+          exit 1
       - name: Driver integration tests
         run: cargo test -p ferrodb-drivers --locked
       - name: TCK

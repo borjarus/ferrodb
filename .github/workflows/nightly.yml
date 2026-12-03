@@ -105,7 +105,13 @@ jobs:
           cache: maven
       - name: JDBC host
         if: matrix.java
-        run: mvn -B -q -f java/jdbc-host package -DskipTests
+        # Maven Central answers 429 when the matrix jobs download at once.
+        run: |
+          for i in 1 2 3 4; do
+            mvn -B -q -f java/jdbc-host package -DskipTests && exit 0
+            echo "mvn failed (attempt $i), retrying"; sleep $((i * 30))
+          done
+          exit 1
       - name: Build the TCK
         run: cargo test -p ferrodb-driver-tck -p ferrodb-meta --locked --no-run
       - name: Start ${{ matrix.name }}
@@ -308,7 +314,13 @@ jobs:
           cache: maven
       - name: JDBC host
         if: steps.gate.outputs.run == 'true'
-        run: mvn -B -q -f java/jdbc-host package -DskipTests
+        # Maven Central answers 429 when the matrix jobs download at once.
+        run: |
+          for i in 1 2 3 4; do
+            mvn -B -q -f java/jdbc-host package -DskipTests && exit 0
+            echo "mvn failed (attempt $i), retrying"; sleep $((i * 30))
+          done
+          exit 1
       - name: TCK
         if: steps.gate.outputs.run == 'true'
         env:
@@ -364,7 +376,13 @@ jobs:
           java-version: "21"
           cache: maven
       - name: JDBC host
-        run: mvn -B -q -f java/jdbc-host package -DskipTests
+        # Maven Central answers 429 when the matrix jobs download at once.
+        run: |
+          for i in 1 2 3 4; do
+            mvn -B -q -f java/jdbc-host package -DskipTests && exit 0
+            echo "mvn failed (attempt $i), retrying"; sleep $((i * 30))
+          done
+          exit 1
       - name: Unit, snapshot, UI and embedded database tests
         run: cargo nextest run --workspace --locked --no-fail-fast
       - name: Doc tests
