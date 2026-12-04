@@ -116,9 +116,11 @@ proptest! {
     }
 
     /// Oracle: PL/SQL blocks separated by `/` lines stay whole (their `;`
-    /// included), plain statements around them split at `;`.
+    /// included), plain statements around them split at `;`. Variables
+    /// have a `v_` prefix: a bare `[a-z]+` drew reserved words (`end := 0`
+    /// is not PL/SQL).
     #[test]
-    fn slash_ends_plsql_blocks(bodies in prop::collection::vec("[a-z]{1,8} := [0-9]{1,3}", 1..6), with_slash in prop::collection::vec(any::<bool>(), 6)) {
+    fn slash_ends_plsql_blocks(bodies in prop::collection::vec("v_[a-z]{1,8} := [0-9]{1,3}", 1..6), with_slash in prop::collection::vec(any::<bool>(), 6)) {
         let mut src = String::new();
         let mut want = Vec::new();
         for (i, b) in bodies.iter().enumerate() {
