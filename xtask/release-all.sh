@@ -84,6 +84,12 @@ build_linux() {
         cargo install cargo-packager --locked
       fi
       cargo build --release --locked -p ferrodb-app
+      # appimagetool refuses the 0744 AppRun cargo-packager would copy: put
+      # an executable one in its tool cache first (it keeps existing files).
+      apprun="${XDG_CACHE_HOME:-$HOME/.cache}/.cargo-packager/AppImage/AppRun-$(uname -m)"
+      mkdir -p "$(dirname "$apprun")"
+      [ -f "$apprun" ] || curl -fsSL --retry 3 -o "$apprun" "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-$(uname -m)"
+      chmod 755 "$apprun"
       cargo packager --release -p ferrodb-app --formats deb,appimage --out-dir /work/target/releases/linux
     '
 }
