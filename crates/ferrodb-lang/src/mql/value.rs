@@ -277,7 +277,7 @@ fn parse_date(s: &str) -> Option<DateTime> {
     let s = s.trim();
     let with_time = if s.len() == 10 {
         format!("{s}T00:00:00Z")
-    } else if !s.ends_with('Z') && !s[10..].contains(['+', '-']) {
+    } else if !s.ends_with('Z') && !s.get(10..).is_some_and(|tail| tail.contains(['+', '-'])) {
         format!("{s}Z")
     } else {
         s.to_owned()
@@ -555,21 +555,27 @@ fn scalar(v: &Bson) -> String {
         Bson::Int64(i) => format!("NumberLong(\"{i}\")"),
         Bson::Decimal128(d) => format!("NumberDecimal(\"{d}\")"),
         Bson::ObjectId(o) => format!("ObjectId(\"{}\")", o.to_hex()),
+        // Outside years 0..=9999 the RFC 3339 form is clamped: milliseconds.
         Bson::DateTime(d) => match d.try_to_rfc3339_string() {
-            Ok(s) => format!("ISODate(\"{s}\")"),
-            Err(_) => format!("new Date({})", d.timestamp_millis()),
+            Ok(s) if parse_date(&s) == Some(*d) => format!("ISODate(\"{s}\")"),
+            _ => format!("new Date({})", d.timestamp_millis()),
         },
         Bson::Timestamp(t) => format!("Timestamp({{ t: {}, i: {} }})", t.time, t.increment),
         Bson::RegularExpression(r) => {
             let p = r.pattern.to_string();
-            if p.contains('\n') {
-                format!("RegExp({}, {})", quote(&p), quote(r.options.as_str()))
-            } else {
-                format!(
-                    "/{}/{}",
-                    p.replace('/', "\\/").replace("\\\\/", "\\/"),
-                    r.options.as_str()
-                )
+            let flags = r.options.as_str();
+            let literal = format!("/{}/{flags}", p.replace('/', "\\/").replace("\\\\/", "\\/"));
+            // The literal form only where it lexes back to the same pattern
+            // (`\/` in a pattern has no exact literal spelling).
+            let (toks, errs) = super::lexer::lex(&literal);
+            match toks.as_slice() {
+                [
+                    Token {
+                        tok: Tok::Regex(lp, lf),
+                        ..
+                    },
+                ] if errs.is_empty() && *lp == p && lf == flags => literal,
+                _ => format!("RegExp({}, {})", quote(&p), quote(flags)),
             }
         }
         Bson::Binary(b) if b.subtype == BinarySubtype::Uuid && b.bytes.len() == 16 => {
@@ -670,5 +676,31 @@ mod tests {
         let (toks, _) = lex("{a 1}");
         let e = parse_value(&mut Tokens::new(&toks, 5)).unwrap_err();
         assert_eq!(e.message, "expected `:`");
+    }
+
+    #[test]
+    fn malformed_dates_are_errors_not_panics() {
+        // Found by the `mql_value` fuzz target: a multi-byte char across
+        // byte 10, and strings shorter than a date.
+        assert_eq!(parse_date("1012-0-01\u{fffd}T"), None);
+        assert_eq!(parse_date("2024"), None);
+        assert_eq!(parse_date(""), None);
+        assert!(parse_date("2024-01-02T03:04:05").is_some());
+        assert!(parse_date("2024-01-02").is_some());
+        // Past year 9999 the printer must not clamp.
+        for ms in [6148914691236517, -62135596800001, 0] {
+            let v = Bson::DateTime(DateTime::from_millis(ms));
+            assert_eq!(parse(&print_inline(&v)), v, "{ms}");
+        }
+    }
+
+    #[test]
+    fn regex_print_round_trips() {
+        // Found by the `mql_value` fuzz target: `\/` in a pattern.
+        for pat in ["a/b", r"a\/b", r"/\//", "[/]x", "x\ny", r"a\\/b"] {
+            let v = regex(pat, "i", 0..0).unwrap();
+            let printed = print_inline(&v);
+            assert!(parse(&printed) == v, "{pat:?} -> {printed}");
+        }
     }
 }

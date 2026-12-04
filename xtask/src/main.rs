@@ -181,14 +181,14 @@ fn package() -> Result<(), String> {
         // The installed executable, then the installer.
         let exe = root().join("target").join("release").join("ferrodb.exe");
         release::sign_windows(std::slice::from_ref(&exe))?;
-        packager(None)?;
+        packager(Some("nsis"))?;
         release::sign_windows(&release::files_with(&out, &["-setup.exe", ".msi"]))
     } else if cfg!(target_os = "macos") {
         let Ok(identity) = env::var("FERRODB_MACOS_SIGN_IDENTITY") else {
             eprintln!(
                 "xtask: warning: macOS signing skipped (FERRODB_MACOS_SIGN_IDENTITY not set)"
             );
-            return packager(None);
+            return packager(Some("app,dmg"));
         };
         // Sign the bundle, then build, sign, notarize and staple the disk image.
         packager(Some("app"))?;
@@ -216,9 +216,45 @@ fn package() -> Result<(), String> {
         release::codesign_macos(&identity, &dmg)?;
         release::notarize_macos(&dmg)
     } else {
-        packager(None)?;
+        // Only this platform's formats: with none given cargo-packager also
+        // tries NSIS, which needs ferrodb.exe.
+        apprun_for_appimagetool()?;
+        packager(Some("deb,appimage"))?;
         release::gpg_sign(&release::files_with(&out, &[".appimage", ".deb"]))
     }
+}
+
+/// cargo-packager copies `AppRun` from its tool cache with mode 0764 (0744
+/// after the umask); current appimagetool refuses an `AppRun` others cannot
+/// execute. Put it in the cache first (cargo-packager keeps an existing
+/// file), executable by everyone.
+#[cfg(unix)]
+fn apprun_for_appimagetool() -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    let cache = env::var_os("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
+        .ok_or("neither XDG_CACHE_HOME nor HOME is set")?;
+    let dir = cache.join(".cargo-packager").join("AppImage");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let arch = env::consts::ARCH;
+    let apprun = dir.join(format!("AppRun-{arch}"));
+    if !apprun.exists() {
+        // The URL cargo-packager itself uses.
+        run(Command::new("curl")
+            .args(["-fsSL", "--retry", "3", "-o"])
+            .arg(&apprun)
+            .arg(format!(
+                "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-{arch}"
+            )))?;
+    }
+    std::fs::set_permissions(&apprun, std::fs::Permissions::from_mode(0o755))
+        .map_err(|e| format!("{}: {e}", apprun.display()))
+}
+
+#[cfg(not(unix))]
+fn apprun_for_appimagetool() -> Result<(), String> {
+    Ok(())
 }
 
 fn spike(rest: &[String]) -> Result<(), String> {

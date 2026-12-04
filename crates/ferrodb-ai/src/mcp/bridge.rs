@@ -9,6 +9,7 @@ use std::{net::Ipv4Addr, path::Path, time::Duration};
 use ferrodb_api::{Error, Result};
 use rmcp::{
     RoleClient, RoleServer,
+    model::JsonRpcMessage,
     transport::{
         StreamableHttpClientTransport, Transport, async_rw::AsyncRwTransport,
         streamable_http_client::StreamableHttpClientTransportConfig,
@@ -95,15 +96,23 @@ where
     L: Transport<RoleServer>,
     R: Transport<RoleClient>,
 {
-    // Sends to the IDE are HTTP requests that may stay open while a tool
+    // Requests to the IDE are HTTP requests that may stay open while a tool
     // waits for consent: they run concurrently, like in rmcp's own service.
+    // Notifications and responses go out in order, before anything that
+    // follows them: `notifications/initialized` overtaken by the next
+    // request made the server drop the session (TransportClosed).
     let mut sends: JoinSet<std::result::Result<(), String>> = JoinSet::new();
     let result = loop {
         tokio::select! {
             message = local.receive() => match message {
                 Some(m) => {
+                    let request = matches!(m, JsonRpcMessage::Request(_));
                     let send = remote.send(m);
-                    sends.spawn(async move { send.await.map_err(|e| e.to_string()) });
+                    if request {
+                        sends.spawn(async move { send.await.map_err(|e| e.to_string()) });
+                    } else if let Err(e) = send.await {
+                        tracing::warn!(error = %e, "forwarding a message to FerroDb");
+                    }
                 }
                 None => break Ok(()),
             },

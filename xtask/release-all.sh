@@ -53,7 +53,7 @@ build_macos() {
     log "Compiling ferrodb-app (${target})..."
     cargo build --release --locked --target "${target}" -p ferrodb-app
     log "Packaging ferrodb-app (${target})..."
-    cargo packager --release --target "${target}" -p ferrodb-app --out-dir "${OUT_DIR}/macos"
+    cargo packager --release --target "${target}" -p ferrodb-app --formats app,dmg --out-dir "${OUT_DIR}/macos"
   done
 }
 
@@ -84,7 +84,13 @@ build_linux() {
         cargo install cargo-packager --locked
       fi
       cargo build --release --locked -p ferrodb-app
-      cargo packager --release -p ferrodb-app --out-dir /work/target/releases/linux
+      # appimagetool refuses the 0744 AppRun cargo-packager would copy: put
+      # an executable one in its tool cache first (it keeps existing files).
+      apprun="${XDG_CACHE_HOME:-$HOME/.cache}/.cargo-packager/AppImage/AppRun-$(uname -m)"
+      mkdir -p "$(dirname "$apprun")"
+      [ -f "$apprun" ] || curl -fsSL --retry 3 -o "$apprun" "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-$(uname -m)"
+      chmod 755 "$apprun"
+      cargo packager --release -p ferrodb-app --formats deb,appimage --out-dir /work/target/releases/linux
     '
 }
 
@@ -166,7 +172,7 @@ build_windows() {
     cargo build --release --locked --target '${WIN_TARGET}' -p ferrodb-app
     if (\$LASTEXITCODE -ne 0) { throw \"cargo build failed\" }
 
-    cargo packager --release --target '${WIN_TARGET}' -p ferrodb-app --out-dir \$out
+    cargo packager --release --target '${WIN_TARGET}' -p ferrodb-app --formats nsis --out-dir \$out
     if (\$LASTEXITCODE -ne 0) { throw \"cargo packager failed\" }
 
     New-Item -ItemType Directory -Force -Path '${win_mac_out}' | Out-Null
